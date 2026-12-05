@@ -405,7 +405,113 @@ const GUIDE_SECTIONS = [
 
       { type: 'h', text: '13. Cas particulier des ordonnances' },
       { type: 'p', text: 'Les ordonnances ne doivent pas être créées avec le générateur dynamique de factures, paiements et inventaire. Elles utilisent le workflow historique du dossier patient et du dentiste, avec ses propres contrôles cliniques, ses données de médicaments et son moteur DOCX.' },
-      { type: 'callout', text: 'Ne choisissez pas le type ordonnance pour créer un modèle dynamique. Le catalogue ordonnance est informatif et ne rend pas ce type disponible dans le générateur dynamique.' }
+      { type: 'callout', text: 'Ne choisissez pas le type ordonnance pour créer un modèle dynamique. Le catalogue ordonnance est informatif et ne rend pas ce type disponible dans le générateur dynamique.' },
+
+      { type: 'h', text: '14. Créer un modèle Word d’ordonnance destiné aux médecins' },
+      { type: 'p', text: 'Dental Clinic permet à l’administrateur de préparer un ou plusieurs modèles Word d’ordonnance. Le médecin ne crée pas la mise en page : il sélectionne un modèle déjà validé et approuvé depuis le dossier du patient. Le fichier DOCX définit l’apparence de l’ordonnance, tandis que le serveur insère les informations du patient, du dentiste, la date et les données des médicaments.' },
+
+      { type: 'h', text: 'Comprendre le circuit technique' },
+      { type: 'p', text: 'Un modèle d’ordonnance utilise le modèle DocumentTemplate du module Documents, mais reste distinct des modèles dynamiques de facture, de paiement et d’inventaire. Dans le formulaire de création, il faut conserver le type « Aucun type dynamique (modèle historique) ». Ne sélectionnez aucun type dynamique et ne renseignez pas de configuration de facture, de paiement ou de stock.' },
+      { type: 'callout', text: 'Le modèle d’ordonnance n’est pas créé dans un formulaire médical séparé. Il est créé par l’administrateur dans Documents, puis proposé au dentiste après approbation.' },
+
+      { type: 'h', text: 'Préparer le fichier Word' },
+      { type: 'steps', items: [
+        'Ouvrir Microsoft Word ou LibreOffice et créer un document vierge au format DOCX.',
+        'Construire la mise en page de l’ordonnance : en-tête de la clinique, coordonnées, titre, informations du patient, date, zone de prescription, notes éventuelles et espace de signature du médecin.',
+        'Placer les variables exactement aux endroits où les données doivent apparaître. Respecter les noms et les doubles accolades indiqués dans le catalogue ci-dessous.',
+        'Prévoir suffisamment d’espace pour les médicaments : le nombre de lignes dépend du nombre de médicaments saisis par le dentiste.',
+        'Enregistrer le document au format DOCX.'
+      ] },
+      { type: 'p', text: 'Le moteur remplace les variables au moment de la génération. Les variables doivent être écrites intégralement dans le document Word ; ne coupez pas une variable entre plusieurs paragraphes ou éléments de mise en page.' },
+
+      { type: 'h', text: 'Variables du patient' },
+      { type: 'table', headers: ['Variable DOCX', 'Valeur insérée'], rows: [
+        ['{{ patient_name }}', 'Nom complet du patient.'],
+        ['{{ patient.first_name }}', 'Prénom.'],
+        ['{{ patient.middle_name }}', 'Deuxième prénom.'],
+        ['{{ patient.last_name }}', 'Nom.'],
+        ['{{ patient.patient_code }}', 'Code patient.'],
+        ['{{ patient.birthdate }}', 'Date de naissance.'],
+        ['{{ patient.phone }}', 'Téléphone.'],
+        ['{{ patient.address }}', 'Adresse.'],
+        ['{{ patient.city }}', 'Ville.']
+      ] },
+
+      { type: 'h', text: 'Variables du dentiste et de l’ordonnance' },
+      { type: 'table', headers: ['Variable DOCX', 'Valeur insérée'], rows: [
+        ['{{ dentist.first_name }}', 'Prénom du dentiste connecté.'],
+        ['{{ dentist.last_name }}', 'Nom du dentiste connecté.'],
+        ['{{ dentist.email }}', 'Adresse e-mail du dentiste.'],
+        ['{{ dentist.phone }}', 'Téléphone du dentiste.'],
+        ['{{ document_date }}', 'Date de génération du document.'],
+        ['{{ prescription.date }}', 'Date de génération de l’ordonnance.'],
+        ['{{ prescription.notes }}', 'Notes saisies lors de la création de l’ordonnance.']
+      ] },
+
+      { type: 'h', text: 'Insérer les médicaments : méthode simple' },
+      { type: 'p', text: 'Pour obtenir une liste complète sans construire de tableau, insérer la variable {{ prescription_details }} dans un paragraphe Word. Le serveur génère un bloc par médicament avec son nom, son dosage, sa fréquence, sa voie, ses dates de début et de fin, sa durée lorsque les deux dates sont renseignées et ses notes. Les blocs sont séparés par une ligne vide.' },
+      { type: 'p', text: 'Cette méthode ne nécessite pas les marqueurs prescription_start et prescription_end. Elle convient lorsque la présentation sous forme de liste textuelle correspond à la mise en page souhaitée.' },
+
+      { type: 'h', text: 'Insérer les médicaments dans un tableau Word' },
+      { type: 'p', text: 'Pour une présentation structurée en colonnes, créer un tableau Word et placer les variables medication.* dans une seule ligne destinée aux données. Le serveur duplique automatiquement cette ligne pour chaque médicament transmis.' },
+      { type: 'table', headers: ['Variable DOCX', 'Valeur insérée'], rows: [
+        ['{{ medication.name }}', 'Nom du médicament.'],
+        ['{{ medication.dosage }}', 'Dosage.'],
+        ['{{ medication.frequency }}', 'Fréquence de prise.'],
+        ['{{ medication.route }}', 'Voie d’administration.'],
+        ['{{ medication.start_date }}', 'Date de début.'],
+        ['{{ medication.end_date }}', 'Date de fin, si renseignée.'],
+        ['{{ medication.notes }}', 'Notes associées au médicament.']
+      ] },
+      { type: 'steps', items: [
+        'Créer le tableau avec une ligne d’en-tête et une ligne de données.',
+        'Insérer les variables medication.* dans les cellules de la ligne de données.',
+        'Placer le marqueur {{ prescription_start }} dans un paragraphe avant la zone du tableau.',
+        'Placer le marqueur {{ prescription_end }} dans un paragraphe après la zone du tableau.',
+        'Vérifier que les deux marqueurs sont présents une seule fois, dans cet ordre et dans la même partie du document.',
+        'Enregistrer le DOCX.'
+      ] },
+      { type: 'callout', text: 'Les variables medication.* doivent obligatoirement se trouver dans une ligne de tableau. Si elles sont placées dans un paragraphe ordinaire, le serveur refuse le modèle. Les marqueurs prescription_start et prescription_end doivent encadrer logiquement la zone de prescription.' },
+
+      { type: 'h', text: 'Créer le modèle dans Dental Clinic' },
+      { type: 'steps', items: [
+        'Se connecter avec un compte administrateur ou super administrateur.',
+        'Ouvrir Documents puis cliquer sur Créer un modèle.',
+        'Saisir un nom explicite, par exemple « Ordonnance standard », et une description permettant d’identifier son usage.',
+        'Dans Structure documentaire, choisir « Aucun type dynamique (modèle historique) ». Ne sélectionner ni Facture, ni Reçu de paiement, ni Suivi de stock.',
+        'Téléverser le fichier DOCX préparé précédemment.',
+        'Laisser le modèle actif pour qu’il puisse être proposé aux médecins.',
+        'Cliquer sur Enregistrer.'
+      ] },
+      { type: 'p', text: 'Pour ce circuit, le fichier DOCX est indispensable à la validation et à l’approbation. Le serveur inspecte les variables spécifiques à l’ordonnance ; il ne les valide pas à partir du catalogue générique des factures, paiements et inventaires.' },
+
+      { type: 'h', text: 'Valider et approuver le modèle d’ordonnance' },
+      { type: 'steps', items: [
+        'Revenir à la liste des modèles et ouvrir les détails du modèle d’ordonnance.',
+        'Cliquer sur Valider le modèle DOCX.',
+        'Examiner les variables détectées par le serveur et corriger le fichier Word si une erreur est signalée.',
+        'Après une validation réussie, cliquer sur Approuver et confirmer.',
+        'Vérifier que le modèle apparaît comme actif et approuvé.'
+      ] },
+      { type: 'p', text: 'Le serveur vérifie que le fichier est un DOCX lisible, que toutes les variables appartiennent à la liste autorisée et que les marqueurs de prescription sont correctement formés. L’approbation enregistre l’administrateur, la date et l’empreinte SHA-256 du fichier.' },
+      { type: 'callout', text: 'Après toute modification du fichier DOCX, l’approbation est invalidée. Il faut téléverser le nouveau fichier, relancer la validation puis approuver de nouveau le modèle.' },
+
+      { type: 'h', text: 'Comment le médecin utilise le modèle' },
+      { type: 'steps', items: [
+        'Ouvrir le dossier du patient et accéder à la section Ordonnances.',
+        'Sélectionner le modèle d’ordonnance actif et approuvé.',
+        'Sélectionner le rendez-vous confirmé correspondant à la séance.',
+        'Ajouter les médicaments en renseignant leur nom, dosage, fréquence, voie et dates de traitement. Les notes sont facultatives.',
+        'Vérifier les médicaments déjà enregistrés dans le dossier et les corriger si nécessaire.',
+        'Ajouter les notes générales de l’ordonnance si besoin.',
+        'Cliquer sur Générer l’ordonnance.',
+        'Ouvrir le fichier DOCX réellement généré par le serveur et vérifier les informations avant impression ou remise au patient.'
+      ] },
+      { type: 'p', text: 'Les médicaments sont enregistrés dans le dossier du patient avant la génération. Les lignes déjà enregistrées peuvent être réutilisées ou mises à jour ; les nouvelles lignes sont créées avec le dentiste connecté comme prescripteur.' },
+      { type: 'p', text: 'Le backend vérifie que le rendez-vous appartient au dentiste connecté, concerne le patient sélectionné, possède le statut confirmed et que l’heure courante se trouve dans le créneau du rendez-vous. Il vérifie également que chaque médicament appartient au patient et a été prescrit par ce dentiste.' },
+      { type: 'p', text: 'Le modèle doit toujours être actif et approuvé. Le serveur contrôle de nouveau l’empreinte SHA-256 du fichier source avant de générer l’ordonnance. Le résultat est conservé dans le dossier sous la forme d’un véritable fichier DOCX, et non d’un aperçu HTML.' },
+
+      { type: 'callout', text: 'Le médecin ne crée, ne modifie et n’approuve pas les modèles Word. Il utilise uniquement les modèles actifs et approuvés mis à sa disposition par l’administration.' }
     ],
   },  {
     id: 'inventaire',
