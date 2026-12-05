@@ -198,18 +198,216 @@ const GUIDE_SECTIONS = [
     id: 'documents',
     title: '9. Documents et modèles Word',
     blocks: [
+      { type: 'p', text: 'Cette section explique comment créer un modèle Word DOCX dynamique, insérer les variables disponibles et générer des documents à partir des données enregistrées dans Dental Clinic. La gestion des modèles est réservée aux administrateurs et super administrateurs.' },
+
+      { type: 'h', text: '1. Comprendre le fonctionnement des modèles' },
+      { type: 'p', text: 'Un modèle Word est un document préparé dans Microsoft Word ou LibreOffice. Il contient la mise en page souhaitée : logo, coordonnées de la clinique, titres, paragraphes, tableaux, signatures et emplacements des données. Les emplacements variables sont écrits avec une syntaxe particulière, par exemple {{ invoice.reference_number }}. Au moment de la génération, le serveur remplace ces emplacements par les valeurs réelles de la facture, du paiement ou du stock sélectionné.' },
+      { type: 'p', text: 'Le fichier DOCX constitue le modèle visuel. La configuration documentaire indique au serveur quel type de données il doit utiliser. Le catalogue affiché dans le formulaire indique les variables réellement autorisées pour ce type.' },
+      { type: 'callout', text: 'Il ne faut pas inventer le nom d’une variable. Utilisez exactement les identifiants affichés dans le catalogue. Une variable inconnue ou non exposée par le backend entraîne le refus de validation.' },
+
+      { type: 'h', text: '2. Créer un modèle dans Dental Clinic' },
       { type: 'steps', items: [
-        'Un administrateur ouvre Modèles de documents et téléverse un fichier DOCX.',
-        'Renseigner le nom, la description et, lorsque nécessaire, la configuration du moteur dynamique.',
-        'Lancer la validation du modèle. Le backend analyse les variables et les marqueurs autorisés.',
-        'Approuver le modèle. L’application conserve l’utilisateur, la date et l’empreinte du fichier approuvé.',
-        'Après toute modification du fichier ou de sa structure, refaire la validation et l’approbation avant utilisation.',
+        'Ouvrir le module Documents, puis choisir Créer un modèle.',
+        'Saisir un nom explicite, par exemple « Facture standard » ou « Reçu de paiement ». Le nom est obligatoire.',
+        'Renseigner une description permettant de reconnaître l’usage du modèle. Ce champ est facultatif.',
+        'Dans Structure documentaire, choisir le type correspondant au document à produire : Facture, Reçu de paiement ou Suivi de stock.',
+        'Attendre le chargement du catalogue. Le formulaire affiche les variables autorisées et les collections disponibles pour le type sélectionné.',
+        'Préparer le document dans Word ou LibreOffice en utilisant les variables du catalogue, puis enregistrer le fichier au format DOCX.',
+        'Téléverser le fichier DOCX dans le formulaire. Le fichier est facultatif lors de l’enregistrement initial, mais indispensable pour valider, approuver et générer un document.',
+        'Laisser le modèle actif si celui-ci doit être proposé aux utilisateurs autorisés, puis cliquer sur Enregistrer.'
       ] },
-      { type: 'p', text: 'Les dentistes ne voient que les modèles actifs et approuvés. Le parcours d’ordonnance utilise le moteur DOCX historique. Le générateur dynamique de documents est un moteur séparé, basé sur une configuration structure_config et un catalogue de données.' },
-      { type: 'p', text: 'Le backend prévoit notamment des modèles dynamiques de facture, paiement et inventaire, avec des rôles autorisés selon le type. La disponibilité d’une action dépend du type et de la configuration du modèle.' },
+      { type: 'p', text: 'Le choix du type renseigne automatiquement la configuration technique nécessaire : version 1, type documentaire, modèle racine et nom racine. Il n’est pas nécessaire de construire manuellement cette configuration pour un modèle standard.' },
+
+      { type: 'h', text: '3. Insérer une variable dans le document Word' },
+      { type: 'steps', items: [
+        'Ouvrir le document DOCX dans Word ou LibreOffice.',
+        'Placer le curseur à l’endroit où la donnée doit apparaître.',
+        'Copier le nom exact de la variable depuis le catalogue affiché dans Dental Clinic.',
+        'Insérer ce nom entre deux doubles accolades, en respectant la syntaxe {{ nom.de.la.variable }}.',
+        'Répéter l’opération pour chaque donnée nécessaire au document.',
+        'Enregistrer le fichier au format DOCX avant de le téléverser.'
+      ] },
+      { type: 'table', headers: ['Écriture dans Word', 'Résultat attendu'], rows: [
+        ['{{ invoice.reference_number }}', 'Référence de la facture sélectionnée.'],
+        ['{{ invoice.patient.first_name }}', 'Prénom du patient associé à la facture.'],
+        ['{{ invoice.total_amount }}', 'Montant total de la facture.'],
+        ['{{ payment.amount }}', 'Montant du paiement sélectionné.'],
+        ['{{ inventory.name }}', 'Nom de la famille de stock sélectionnée.'],
+        ['{{ item.stock_quantity }}', 'Quantité actuelle de l’article dans la ligne répétée du tableau.']
+      ] },
+      { type: 'callout', text: 'Les doubles accolades sont obligatoires. Écrivez par exemple {{ invoice.total_amount }} et non invoice.total_amount, { invoice.total_amount } ou [invoice.total_amount]. Le nom situé entre les accolades doit correspondre exactement au catalogue.' },
+
+      { type: 'h', text: '4. Catalogue des variables : facture' },
+      { type: 'p', text: 'Pour un modèle de type Facture, le nom racine est invoice et le modèle de données est billing.Invoice. Les variables suivantes sont exposées par le catalogue.' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ invoice.reference_number }}', 'Référence de la facture.'],
+        ['{{ invoice.issued_at }}', 'Date d’émission.'],
+        ['{{ invoice.due_date }}', 'Date d’échéance.'],
+        ['{{ invoice.status }}', 'Statut de la facture.'],
+        ['{{ invoice.subtotal }}', 'Sous-total.'],
+        ['{{ invoice.tax_amount }}', 'Montant total des taxes.'],
+        ['{{ invoice.total_amount }}', 'Montant total.'],
+        ['{{ invoice.paid_amount }}', 'Montant payé.'],
+        ['{{ invoice.balance_due }}', 'Solde restant dû.'],
+        ['{{ invoice.notes }}', 'Notes de la facture.']
+      ] },
+      { type: 'h', text: 'Données du patient associées à la facture' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ invoice.patient.first_name }}', 'Prénom.'],
+        ['{{ invoice.patient.middle_name }}', 'Deuxième prénom.'],
+        ['{{ invoice.patient.last_name }}', 'Nom.'],
+        ['{{ invoice.patient.birthdate }}', 'Date de naissance.'],
+        ['{{ invoice.patient.patient_code }}', 'Code patient.'],
+        ['{{ invoice.patient.phone }}', 'Téléphone.'],
+        ['{{ invoice.patient.address }}', 'Adresse.'],
+        ['{{ invoice.patient.city }}', 'Ville.']
+      ] },
+      { type: 'h', text: 'Lignes de facture : collection invoice.lines' },
+      { type: 'p', text: 'Une facture peut contenir plusieurs lignes. Le catalogue expose la collection invoice.lines. Pour accéder aux données d’une ligne, le nom de l’élément est line. Les variables de ligne sont donc écrites avec le préfixe line.' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ line.description }}', 'Description de la prestation.'],
+        ['{{ line.quantity }}', 'Quantité.'],
+        ['{{ line.unit_price }}', 'Prix unitaire.'],
+        ['{{ line.tax_rate }}', 'Taux de taxe.'],
+        ['{{ line.subtotal }}', 'Sous-total de la ligne.'],
+        ['{{ line.tax_amount }}', 'Taxe de la ligne.'],
+        ['{{ line.total }}', 'Total de la ligne.']
+      ] },
+
+      { type: 'h', text: '5. Catalogue des variables : paiement' },
+      { type: 'p', text: 'Pour un modèle de type Reçu de paiement, le nom racine est payment et le modèle de données est billing.Payment.' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ payment.payment_at }}', 'Date et heure du paiement.'],
+        ['{{ payment.amount }}', 'Montant encaissé.'],
+        ['{{ payment.reference }}', 'Référence du paiement.'],
+        ['{{ payment.status }}', 'Statut du paiement.'],
+        ['{{ payment.method.name }}', 'Nom de la méthode de paiement.'],
+        ['{{ payment.method.provider }}', 'Fournisseur de la méthode de paiement.']
+      ] },
+      { type: 'h', text: 'Données du patient du paiement' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ payment.patient.first_name }}', 'Prénom.'],
+        ['{{ payment.patient.middle_name }}', 'Deuxième prénom.'],
+        ['{{ payment.patient.last_name }}', 'Nom.'],
+        ['{{ payment.patient.birthdate }}', 'Date de naissance.'],
+        ['{{ payment.patient.patient_code }}', 'Code patient.'],
+        ['{{ payment.patient.phone }}', 'Téléphone.'],
+        ['{{ payment.patient.address }}', 'Adresse.'],
+        ['{{ payment.patient.city }}', 'Ville.']
+      ] },
+      { type: 'h', text: 'Facture associée au paiement' },
+      { type: 'p', text: 'Le paiement expose également sa facture associée avec le préfixe payment.invoice. Les variables de facture présentées dans le tableau ci-dessous sont disponibles avec ce préfixe.' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ payment.invoice.reference_number }}', 'Référence de la facture associée.'],
+        ['{{ payment.invoice.issued_at }}', 'Date d’émission.'],
+        ['{{ payment.invoice.due_date }}', 'Date d’échéance.'],
+        ['{{ payment.invoice.status }}', 'Statut de la facture.'],
+        ['{{ payment.invoice.subtotal }}', 'Sous-total.'],
+        ['{{ payment.invoice.tax_amount }}', 'Taxes.'],
+        ['{{ payment.invoice.total_amount }}', 'Total.'],
+        ['{{ payment.invoice.paid_amount }}', 'Montant payé.'],
+        ['{{ payment.invoice.balance_due }}', 'Solde restant dû.'],
+        ['{{ payment.invoice.notes }}', 'Notes de la facture.']
+      ] },
+      { type: 'p', text: 'Les données du patient de la facture associée sont également accessibles avec le préfixe payment.invoice.patient, suivi des mêmes champs patient : first_name, middle_name, last_name, birthdate, patient_code, phone, address et city.' },
+      { type: 'p', text: 'Les lignes de la facture associée utilisent la collection payment.invoice.lines. Les variables de chaque ligne conservent le préfixe line : line.description, line.quantity, line.unit_price, line.tax_rate, line.subtotal, line.tax_amount et line.total.' },
+
+      { type: 'h', text: '6. Catalogue des variables : inventaire' },
+      { type: 'p', text: 'Pour un modèle de type Suivi de stock, le nom racine est inventory et le modèle de données est inventory.InventoryFamily.' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ inventory.name }}', 'Nom de la famille de stock.'],
+        ['{{ inventory.code }}', 'Code de la famille de stock.']
+      ] },
+      { type: 'h', text: 'Articles de la famille : collection inventory.items' },
+      { type: 'p', text: 'Une famille peut contenir plusieurs articles. La collection disponible est inventory.items et le nom de chaque élément est item. Les variables de l’article utilisent donc le préfixe item.' },
+      { type: 'table', headers: ['Variable à insérer', 'Donnée correspondante'], rows: [
+        ['{{ item.sku }}', 'Référence SKU de l’article.'],
+        ['{{ item.name }}', 'Nom de l’article.'],
+        ['{{ item.description }}', 'Description.'],
+        ['{{ item.reorder_point }}', 'Seuil de réapprovisionnement.'],
+        ['{{ item.reorder_quantity }}', 'Quantité de réapprovisionnement.'],
+        ['{{ item.stock_quantity }}', 'Quantité actuelle en stock.'],
+        ['{{ item.is_perishable }}', 'Indique si l’article est périssable.'],
+        ['{{ item.is_active }}', 'Indique si l’article est actif.'],
+        ['{{ item.unit.name }}', 'Nom de l’unité de mesure.'],
+        ['{{ item.unit.symbol }}', 'Symbole de l’unité de mesure.']
+      ] },
+
+      { type: 'h', text: '7. Insérer plusieurs éléments dans un tableau Word' },
+      { type: 'p', text: 'Les collections permettent de produire automatiquement plusieurs lignes à partir d’une liste de données. C’est notamment utile pour afficher les prestations d’une facture ou les articles d’une famille de stock.' },
+      { type: 'steps', items: [
+        'Créer un tableau Word avec une ligne d’en-tête et une ligne destinée aux données.',
+        'Dans les cellules de cette ligne, insérer les variables de la collection correspondante.',
+        'Pour les lignes de facture, utiliser par exemple {{ line.description }}, {{ line.quantity }}, {{ line.unit_price }} et {{ line.total }}.',
+        'Pour les articles de stock, utiliser par exemple {{ item.name }}, {{ item.stock_quantity }} et {{ item.unit.symbol }}.',
+        'Enregistrer le document DOCX et le soumettre à la validation.'
+      ] },
+      { type: 'p', text: 'Le moteur détecte automatiquement les variables de collection placées dans une ligne de tableau et répète cette ligne pour chaque élément de la collection. La ligne contenant les variables sert de modèle et est remplacée par les lignes générées. Il n’est pas nécessaire d’ajouter manuellement une ligne par prestation ou par article.' },
+      { type: 'table', headers: ['Exemple de tableau de facture', 'Variable à placer dans la ligne de données'], rows: [
+        ['Description', '{{ line.description }}'],
+        ['Quantité', '{{ line.quantity }}'],
+        ['Prix unitaire', '{{ line.unit_price }}'],
+        ['Total', '{{ line.total }}']
+      ] },
+      { type: 'callout', text: 'Une même ligne de tableau ne doit pas mélanger plusieurs collections différentes. Pour une facture, utilisez les variables line.* dans la ligne répétée. Pour un inventaire, utilisez les variables item.* dans la ligne répétée.' },
+      { type: 'p', text: 'Si les variables d’une collection sont placées dans un paragraphe hors tableau, leurs valeurs sont insérées à cet emplacement et séparées par des sauts de ligne. Pour une présentation structurée en colonnes, privilégiez le tableau Word.' },
+
+      { type: 'h', text: '8. Validation du modèle DOCX' },
+      { type: 'steps', items: [
+        'Après l’enregistrement, revenir à la liste des modèles et ouvrir les détails du modèle concerné.',
+        'Cliquer sur Valider le modèle DOCX.',
+        'Consulter les variables détectées par le serveur ainsi que les éventuelles paires de marqueurs et zones signalées.',
+        'Si la validation échoue, corriger le nom des variables, les accolades ou la structure du tableau dans le fichier Word.',
+        'Téléverser le DOCX corrigé, enregistrer les modifications et relancer la validation.'
+      ] },
+      { type: 'p', text: 'Le serveur vérifie que le fichier est un DOCX lisible, que les variables utilisées sont exposées par le catalogue et que les variables de collection sont placées correctement. Il vérifie également les marqueurs de début et de fin lorsqu’ils sont utilisés.' },
+      { type: 'table', headers: ['Problème détecté', 'Correction à effectuer'], rows: [
+        ['Variable non exposée par le catalogue', 'Remplacer le nom par une variable réellement affichée dans le catalogue du type sélectionné.'],
+        ['Variable configurée absente du DOCX', 'Vérifier le contenu du document et retirer toute déclaration inutile si une configuration personnalisée est utilisée.'],
+        ['Marqueur mal formé', 'Vérifier les doubles accolades et les marqueurs de début et de fin.'],
+        ['Collection utilisée hors de sa ligne répétitive', 'Placer les variables de collection dans la ligne du tableau prévue pour leur répétition.'],
+        ['Fichier DOCX invalide ou illisible', 'Réouvrir le document dans Word ou LibreOffice et l’enregistrer de nouveau au format DOCX.']
+      ] },
+
+      { type: 'h', text: '9. Approbation et intégrité du modèle' },
+      { type: 'steps', items: [
+        'Une fois la validation réussie, revenir aux détails du modèle.',
+        'Cliquer sur Approuver le modèle et confirmer l’action.',
+        'Le serveur effectue une nouvelle validation avant d’accepter l’approbation.',
+        'Après approbation, le modèle peut être proposé aux utilisateurs autorisés s’il est également actif.'
+      ] },
+      { type: 'p', text: 'L’approbation conserve l’identité de l’administrateur approbateur, la date et l’empreinte SHA-256 du fichier DOCX approuvé. Avant la génération, le serveur compare l’empreinte actuelle à celle qui a été enregistrée.' },
+      { type: 'callout', text: 'Toute modification du fichier Word ou de sa configuration documentaire invalide l’approbation. Il faut alors refaire la validation et l’approbation. Un modèle non approuvé ne peut pas être utilisé pour générer un document dynamique.' },
+
+      { type: 'h', text: '10. Activer, désactiver et modifier un modèle' },
+      { type: 'p', text: 'Un modèle doit être actif et approuvé pour apparaître dans la liste des modèles proposés lors de la génération. Un modèle inactif reste consultable par l’administration, mais n’est pas proposé dans le générateur. L’administrateur peut modifier son état depuis le formulaire de modification.' },
+      { type: 'p', text: 'La modification du nom ou de la description ne change pas le contenu documentaire approuvé. En revanche, le remplacement du fichier DOCX ou la modification de structure_config invalide l’approbation et impose une nouvelle validation et approbation.' },
+
+      { type: 'h', text: '11. Générer un document à partir d’un modèle' },
+      { type: 'steps', items: [
+        'Ouvrir la facture, le paiement ou la famille de stock concernée dans le module correspondant.',
+        'Repérer le composant de génération de document disponible sur l’écran.',
+        'Choisir un modèle DOCX approuvé proposé pour ce type de document.',
+        'Lancer la génération.',
+        'Télécharger le fichier DOCX produit par le serveur et vérifier son contenu avant impression, transmission ou archivage.'
+      ] },
+      { type: 'p', text: 'Le générateur transmet au serveur l’identifiant de l’objet actuellement sélectionné. Pour une facture, il s’agit de l’identifiant de la facture ; pour un paiement, de l’identifiant du paiement ; pour un inventaire, de l’identifiant de la famille de stock. L’utilisateur ne doit pas substituer un identifiant provenant d’un autre type d’objet.' },
+      { type: 'p', text: 'Le serveur vérifie le type documentaire, le rôle de l’utilisateur, l’état actif et approuvé du modèle, l’existence de l’objet demandé et l’intégrité du fichier avant de produire le DOCX.' },
+
+      { type: 'h', text: '12. Rôles autorisés pour la génération' },
+      { type: 'table', headers: ['Type de document', 'Rôles autorisés'], rows: [
+        ['Facture', 'Comptable, réceptionniste, administrateur, super administrateur.'],
+        ['Reçu de paiement', 'Comptable, administrateur, super administrateur.'],
+        ['Suivi de stock', 'Comptable, réceptionniste, administrateur, super administrateur.'],
+        ['Ordonnance', 'Non disponible dans le générateur dynamique. Workflow historique réservé au dentiste.']
+      ] },
+      { type: 'p', text: 'La création, la modification, la validation et l’approbation des modèles sont réservées aux administrateurs et super administrateurs. Le dentiste peut consulter les modèles actifs et approuvés, mais ne gère pas leur configuration.' },
+
+      { type: 'h', text: '13. Cas particulier des ordonnances' },
+      { type: 'p', text: 'Les ordonnances ne doivent pas être créées avec le générateur dynamique de factures, paiements et inventaire. Elles utilisent le workflow historique du dossier patient et du dentiste, avec ses propres contrôles cliniques, ses données de médicaments et son moteur DOCX.' },
+      { type: 'callout', text: 'Ne choisissez pas le type ordonnance pour créer un modèle dynamique. Le catalogue ordonnance est informatif et ne rend pas ce type disponible dans le générateur dynamique.' }
     ],
-  },
-  {
+  },  {
     id: 'inventaire',
     title: '10. Gérer l’inventaire',
     blocks: [
